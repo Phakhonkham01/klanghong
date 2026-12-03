@@ -20,28 +20,6 @@ import { cn } from "@/lib/utils";
 
 export const metadata = { title: lo.nav.profile };
 
-function StatCard({
-  icon: Icon,
-  value,
-  label,
-  tone,
-}: {
-  icon: typeof Flame;
-  value: string;
-  label: string;
-  tone: string;
-}) {
-  return (
-    <div className="flex items-center gap-3 rounded-2xl border-2 p-3">
-      <Icon className={cn("size-7 shrink-0", tone)} strokeWidth={2.6} aria-hidden />
-      <div className="min-w-0">
-        <p className="truncate money text-lg leading-tight font-bold">{value}</p>
-        <p className="truncate text-xs font-semibold text-muted-foreground">{label}</p>
-      </div>
-    </div>
-  );
-}
-
 const rowClass =
   "flex w-full items-center gap-3 px-4 py-3.5 text-left font-bold transition-colors hover:bg-muted/60";
 
@@ -62,77 +40,87 @@ export default async function Page() {
 
   return (
     <div className="space-y-6 pt-2">
-      {/* Identity header */}
-      <section className="flex flex-col items-center gap-3 border-b-2 pb-6 text-center">
-        <span className="grid size-24 press-3d place-items-center rounded-full bg-sky text-4xl font-black text-white [--press-depth:5px] [--press-shade:var(--sky-shade)]">
-          {profile.full_name.replace(/^ນາງ /, "").slice(0, 1)}
-        </span>
-        <div>
-          <h1 className="text-2xl font-bold">{profile.full_name}</h1>
-          <p className="money text-sm font-semibold text-muted-foreground">
-            {profileLabel(profile)}
+      {/* One card: who you are, your numbers and your progress. */}
+      <section className="overflow-hidden rounded-2xl border-2">
+        <div className="flex items-center gap-3 p-4">
+          <span className="grid size-14 shrink-0 press-3d place-items-center rounded-full bg-sky text-2xl font-black text-white [--press-depth:3px] [--press-shade:var(--sky-shade)]">
+            {profile.full_name.replace(/^ນາງ /, "").slice(0, 1)}
+          </span>
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-lg leading-tight font-bold">{profile.full_name}</h1>
+            <p className="truncate money text-sm font-semibold text-muted-foreground">
+              {profileLabel(profile)}
+            </p>
+          </div>
+          <span className="shrink-0 rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-accent-foreground">
+            {profile.role === "committee"
+              ? lo.committee.students.roleCommittee
+              : lo.profile.roleStudent}
+          </span>
+        </div>
+
+        <h2 className="sr-only">{lo.profile.stats}</h2>
+        <dl className="grid grid-cols-4 divide-x-2 border-y-2 bg-muted/30">
+          {[
+            {
+              icon: Flame,
+              value: String(computeStreak(entries)),
+              label: lo.profile.statStreak,
+              tone: "text-streak",
+            },
+            {
+              icon: CircleCheck,
+              value: String(paidWeeks),
+              label: lo.profile.statWeeks,
+              tone: "text-status-paid",
+            },
+            {
+              icon: Wallet,
+              value: formatKip(paidTotal).replace(/\s?₭$/, ""),
+              label: lo.profile.statPaid,
+              tone: "text-sky",
+            },
+            {
+              icon: TriangleAlert,
+              value: String(outstanding.count),
+              label: lo.profile.statOwed,
+              tone: outstanding.count ? "text-status-rejected" : "text-muted-foreground",
+            },
+          ].map((x) => (
+            <div key={x.label} className="flex min-w-0 flex-col items-center px-1 py-3 text-center">
+              <x.icon className={cn("size-5", x.tone)} strokeWidth={2.6} aria-hidden />
+              <dd className="mt-1 max-w-full truncate money text-base leading-tight font-black">
+                {x.value}
+              </dd>
+              <dt className="max-w-full truncate text-[11px] font-semibold text-muted-foreground">
+                {x.label}
+              </dt>
+            </div>
+          ))}
+        </dl>
+
+        <div className="p-4">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="text-sm font-bold">{lo.profile.progress}</h2>
+            <span className="money text-sm font-black text-primary">{pct}%</span>
+          </div>
+          <div
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={pct}
+            aria-label={lo.profile.progress}
+            className="mt-1.5 h-3.5 overflow-hidden rounded-full bg-muted"
+          >
+            <div
+              className="relative h-full rounded-full bg-primary after:absolute after:inset-x-2 after:top-0.5 after:h-1 after:rounded-full after:bg-white/30"
+              style={{ width: `${Math.max(pct, 4)}%` }}
+            />
+          </div>
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            {lo.profile.progressLine(paidWeeks, entries.length)}
           </p>
         </div>
-        <span className="rounded-full bg-accent px-3 py-0.5 text-xs font-bold text-accent-foreground">
-          {profile.role === "committee"
-            ? lo.committee.students.roleCommittee
-            : lo.profile.roleStudent}
-        </span>
-      </section>
-
-      {/* Stats */}
-      <section>
-        <h2 className="mb-3 text-lg font-bold">{lo.profile.stats}</h2>
-        <div className="grid grid-cols-2 gap-3">
-          <StatCard
-            icon={Flame}
-            value={String(computeStreak(entries))}
-            label={lo.stats.streak}
-            tone="text-streak"
-          />
-          <StatCard
-            icon={CircleCheck}
-            value={String(paidWeeks)}
-            label={lo.profile.weeksPaid}
-            tone="text-status-paid"
-          />
-          <StatCard
-            icon={Wallet}
-            value={formatKip(paidTotal)}
-            label={lo.stats.paidTotal}
-            tone="text-sky"
-          />
-          <StatCard
-            icon={TriangleAlert}
-            value={String(outstanding.count)}
-            label={lo.stats.outstanding}
-            tone={outstanding.count ? "text-status-rejected" : "text-muted-foreground"}
-          />
-        </div>
-      </section>
-
-      {/* Progress */}
-      <section className="rounded-2xl border-2 p-4">
-        <div className="flex items-baseline justify-between">
-          <h2 className="font-bold">{lo.profile.progress}</h2>
-          <span className="money text-sm font-bold text-primary">{pct}%</span>
-        </div>
-        <div
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={pct}
-          aria-label={lo.profile.progress}
-          className="mt-2 h-4 overflow-hidden rounded-full bg-muted"
-        >
-          <div
-            className="relative h-full rounded-full bg-primary after:absolute after:inset-x-2 after:top-1 after:h-1 after:rounded-full after:bg-white/30"
-            style={{ width: `${Math.max(pct, 4)}%` }}
-          />
-        </div>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {lo.profile.progressLine(paidWeeks, entries.length)}
-        </p>
       </section>
 
       {/* Account */}
