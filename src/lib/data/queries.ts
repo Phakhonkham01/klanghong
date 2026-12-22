@@ -19,6 +19,37 @@ import type {
 
 /** All reads go through the signed-in user's client, so RLS decides what comes back. */
 
+const QR_URL_SECONDS = 7 * 24 * 60 * 60;
+const qrUrlCache = new Map<string, { url: string; reuseUntil: number }>();
+
+/**
+ * Signed links for QR images, reused so the browser can keep the image. A new link per request
+ * would be a new download each time. Every upload gets its own file name, so a link never goes
+ * stale, and every signed-in user may read this bucket, so sharing one between them is safe.
+ */
+async function qrImageUrls(
+  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+  paths: string[],
+): Promise<Map<string, string>> {
+  const now = Date.now();
+  const missing = paths.filter((p) => !((qrUrlCache.get(p)?.reuseUntil ?? 0) > now));
+  if (missing.length) {
+    const { data } = await supabase.storage
+      .from("settings")
+      .createSignedUrls(missing, QR_URL_SECONDS);
+    // Stop reusing a day early, so a link handed to a page still has time to load.
+    const reuseUntil = now + (QR_URL_SECONDS - 24 * 60 * 60) * 1000;
+    for (const x of data ?? [])
+      if (x.path && x.signedUrl) qrUrlCache.set(x.path, { url: x.signedUrl, reuseUntil });
+  }
+  const urls = new Map<string, string>();
+  for (const p of paths) {
+    const hit = qrUrlCache.get(p);
+    if (hit) urls.set(p, hit.url);
+  }
+  return urls;
+}
+
 /** `withQr`: also sign the QR image URL (one extra storage call), only needed where it is shown. */
 export async function getSettings({ withQr = false } = {}): Promise<SettingsView> {
   const supabase = await createSupabaseServerClient();
@@ -33,13 +64,7 @@ export async function getSettings({ withQr = false } = {}): Promise<SettingsView
   const qrByWeeks: SettingsView["qrByWeeks"] = {};
   if (withQr) {
     const paths = [...(data.qr_path ? [data.qr_path] : []), ...weekPaths.map(([, v]) => v)];
-    const urls = new Map<string, string>();
-    if (paths.length) {
-      const { data: signed } = await supabase.storage
-        .from("settings")
-        .createSignedUrls(paths, 60 * 60);
-      for (const x of signed ?? []) if (x.path && x.signedUrl) urls.set(x.path, x.signedUrl);
-    }
+    const urls = await qrImageUrls(supabase, paths);
     qrUrl = data.qr_path ? (urls.get(data.qr_path) ?? null) : null;
     for (const [k, v] of weekPaths) qrByWeeks[Number(k)] = { path: v, url: urls.get(v) ?? null };
   } else {

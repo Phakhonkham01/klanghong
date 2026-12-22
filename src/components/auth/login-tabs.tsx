@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { lo } from "@/lib/i18n/lo";
 import { LoginForm } from "./login-form";
+import { MovedNotice } from "./moved-notice";
 import { PhoneLogin } from "./phone-login";
 import { PhonePasswordLogin } from "./phone-password-login";
 import { REVEAL_COMMITTEE_EVENT } from "./secret-logo";
@@ -60,6 +61,7 @@ export function LoginTabs({ next }: { next?: string }) {
 
   return (
     <div className="space-y-5">
+      <MovedNotice onReset={() => setMode("reset")} />
       <div className="grid grid-cols-2 gap-2" role="group">
         {(["login", "signup"] as const).map((k) => (
           <Button

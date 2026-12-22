@@ -1,0 +1,21 @@
+# One origin for the app and its API, so the app's CSP ('self') needs no change.
+{$DOMAIN} {
+	encode zstd gzip
+
+	# QR images never change under the same name: let the browser keep them.
+	@qr path /storage/v1/object/sign/settings/*
+	header @qr Cache-Control "private, max-age=604800, immutable"
+
+	handle_path /auth/v1/* {
+		reverse_proxy 127.0.0.1:9999
+	}
+	handle_path /rest/v1/* {
+		reverse_proxy 127.0.0.1:3001
+	}
+	handle_path /storage/v1/* {
+		reverse_proxy 127.0.0.1:5000
+	}
+	handle {
+		reverse_proxy 127.0.0.1:3000
+	}
+}

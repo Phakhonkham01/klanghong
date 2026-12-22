@@ -1,0 +1,10 @@
+[Unit]
+Description=Deploy Klanghong when main has a new commit
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+ExecStart=/opt/klanghong/app/deploy/auto-deploy.sh
+TimeoutStartSec=20min
