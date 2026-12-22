@@ -26,16 +26,14 @@ export async function POST(request: Request) {
   } catch {
     return new Response(null, { status: 400 });
   }
-  const nested = (body.data ?? body.payment ?? {}) as Record<string, unknown>;
-  const ids = [nested.id, body.payment_id, body.id].filter(
-    (x): x is string => typeof x === "string",
-  );
-  if (!ids.length) return new Response(null, { status: 200 });
+  // { id: <event id>, type, data: { payment: { id, ... } } }
+  const id = (body.data as { payment?: { id?: unknown } } | undefined)?.payment?.id;
+  if (typeof id !== "string") return new Response(null, { status: 200 });
 
   const { data: orders } = await createSupabaseAdminClient()
     .from("pay_orders")
     .select("*")
-    .in("gateway_id", ids);
+    .eq("gateway_id", id);
   for (const order of orders ?? []) {
     const after = await refreshOrder(order, true);
     // Ask for a redelivery if the money is confirmed but could not be recorded.

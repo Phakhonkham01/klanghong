@@ -3,7 +3,7 @@ import { requireSession } from "@/lib/auth";
 import { getPayments, getSettings } from "@/lib/data/queries";
 import { lo } from "@/lib/i18n/lo";
 import { autoPayEnabled } from "@/lib/merchant-pay";
-import { reconcileStudent } from "@/lib/pay-orders";
+import { activeOrder } from "@/lib/pay-orders";
 import { openWeeks } from "@/lib/status";
 import { MAX_WEEKS_PER_SLIP } from "@/lib/week";
 
@@ -16,7 +16,8 @@ export default async function Page({
 }) {
   const { week } = await searchParams;
   const { userId } = await requireSession();
-  await reconcileStudent(userId);
+  // Also records a payment made after the page was closed, so read it before the weeks.
+  const active = await activeOrder(userId);
   const now = new Date();
   const [settings, payments] = await Promise.all([
     getSettings({ withQr: true }),
@@ -40,6 +41,7 @@ export default async function Page({
         .map((o) => o.weekStart)}
       weeklyAmount={settings.weeklyAmount}
       autoPay={autoPayEnabled()}
+      activeOrder={active}
       bank={{
         name: settings.bankName,
         accountName: settings.accountName,

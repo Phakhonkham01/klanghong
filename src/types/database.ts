@@ -101,6 +101,7 @@ export type PayOrderRow = {
   amount: number;
   gateway_id: string | null;
   qr_image: string | null;
+  qr_payload: string | null;
   status: PayOrderStatus;
   expires_at: string | null;
   settled_at: string | null;

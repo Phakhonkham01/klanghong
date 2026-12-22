@@ -9,7 +9,7 @@ export type GatewayPayment = {
   status: GatewayStatus;
   amount?: number;
   expires_at?: string;
-  qr?: { image?: string };
+  qr?: { image?: string; payload?: string };
 };
 
 export type GatewayResult = { ok: true; payment: GatewayPayment } | { ok: false; code: string };

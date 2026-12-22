@@ -11,8 +11,8 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { MAX_WEEKS_PER_SLIP } from "@/lib/week";
 import type { PayOrderRow, PayOrderStatus } from "@/types/database";
 
-/** QR lifetime. Long enough to open a banking app and scan. */
-const EXPIRES_IN = 300;
+/** QR lifetime. The API accepts 45 seconds at least. */
+const EXPIRES_IN = 60;
 /** How many totals to try when the exact one already has a QR waiting. */
 const AMOUNT_TRIES = 12;
 
@@ -21,6 +21,10 @@ export type AutoPayView = {
   status: PayOrderStatus;
   amount: number;
   qr: string | null;
+  /** The QR's text, to hand to the banking app. */
+  payload: string | null;
+  weekCount: number;
+  expiresAt: string | null;
   secondsLeft: number;
 };
 
@@ -33,6 +37,9 @@ function view(o: PayOrderRow): AutoPayView {
     status: o.status,
     amount: Number(o.amount),
     qr: o.status === "pending" ? o.qr_image : null,
+    payload: o.status === "pending" ? o.qr_payload : null,
+    weekCount: o.week_count,
+    expiresAt: o.expires_at,
     secondsLeft: o.expires_at
       ? Math.max(0, Math.round((Date.parse(o.expires_at) - Date.now()) / 1000))
       : 0,
@@ -119,7 +126,7 @@ export async function startOrder(studentId: string, weekCount: number): Promise<
     if (o.status === "success") return { ok: true, order: view(o) };
     if (o.status !== "pending") continue;
     const v = view(o);
-    if (o.week_count === weekCount && Number(o.weekly_amount) === weekly && v.secondsLeft > 30) {
+    if (o.week_count === weekCount && Number(o.weekly_amount) === weekly && v.secondsLeft > 20) {
       return { ok: true, order: v };
     }
     const cancelled = o.gateway_id ? await cancelGatewayPayment(o.gateway_id) : null;
@@ -173,6 +180,7 @@ export async function startOrder(studentId: string, weekCount: number): Promise<
         amount,
         gateway_id: r.payment.id,
         qr_image: qr,
+        qr_payload: r.payment.qr?.payload ?? null,
         status: "pending",
         expires_at: expires,
       })
@@ -185,6 +193,41 @@ export async function startOrder(studentId: string, weekCount: number): Promise<
   }
   await db.from("pay_orders").update({ status: "failed" }).eq("id", order.id);
   return { ok: false, reason: failure };
+}
+
+/** The QR a student still has open, so a reloaded page shows it again. */
+export async function activeOrder(studentId: string): Promise<AutoPayView | null> {
+  if (!autoPayEnabled()) return null;
+  try {
+    let active: AutoPayView | null = null;
+    for (const o of await pendingOrders(studentId)) {
+      const now = await refreshOrder(o);
+      if (now.status === "pending") active = view(now);
+    }
+    return active;
+  } catch (err) {
+    console.error("active order:", err instanceof Error ? err.message : err);
+    return null;
+  }
+}
+
+/** Closes the student's own QR. A payment that already arrived is credited instead. */
+export async function cancelOrder(studentId: string, orderId: string): Promise<AutoPayView | null> {
+  const db = createSupabaseAdminClient();
+  const { data } = await db
+    .from("pay_orders")
+    .select("*")
+    .eq("id", orderId)
+    .eq("student_id", studentId)
+    .maybeSingle();
+  if (!data) return null;
+  const o = await refreshOrder(data);
+  if (o.status !== "pending" || !o.gateway_id) return view(o);
+  const r = await cancelGatewayPayment(o.gateway_id);
+  // Refused: it may have just been paid, so ask again what it is now.
+  if (!r.ok) return view(await refreshOrder(o, true));
+  await db.from("pay_orders").update({ status: "cancelled" }).eq("id", o.id).is("settled_at", null);
+  return view({ ...o, status: "cancelled" });
 }
 
 /** The student's own order, brought up to date. */

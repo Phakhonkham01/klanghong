@@ -24,6 +24,7 @@ import { Input } from "@/components/ui/input";
 import { formatMonthLo, formatWeekRange } from "@/lib/format";
 import { lo } from "@/lib/i18n/lo";
 import { formatKip } from "@/lib/money";
+import type { AutoPayView } from "@/lib/pay-orders";
 import type { WeekStatus } from "@/lib/status";
 import { MAX_WEEKS_PER_SLIP, type IsoDate } from "@/lib/week";
 import { cn } from "@/lib/utils";
@@ -193,6 +194,7 @@ export function PayFlow({
   weeklyAmount,
   bank,
   autoPay = false,
+  activeOrder = null,
 }: {
   options: PayWeekOption[];
   initialWeeks: IsoDate[];
@@ -200,10 +202,15 @@ export function PayFlow({
   bank: Bank;
   /** Offer the one-time QR that confirms itself; the slip upload stays as the fallback. */
   autoPay?: boolean;
+  /** A QR still open from before a reload: go straight back to it. */
+  activeOrder?: AutoPayView | null;
 }) {
   const router = useRouter();
-  const [step, setStep] = useState(0);
-  const [selected, setSelected] = useState<IsoDate[]>(initialWeeks);
+  const [step, setStep] = useState(activeOrder ? 1 : 0);
+  const [selected, setSelected] = useState<IsoDate[]>(
+    activeOrder ? options.slice(0, activeOrder.weekCount).map((o) => o.weekStart) : initialWeeks,
+  );
+  const [order, setOrder] = useState<AutoPayView | null>(activeOrder);
   const [file, setFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
@@ -420,7 +427,14 @@ export function PayFlow({
           {auto ? (
             <section>
               <h1 className="mt-2 mb-4 text-2xl font-bold">{lo.autoPay.title}</h1>
-              {done ? null : <AutoPay weekCount={selected.length} onPaid={onPaid} />}
+              {done ? null : (
+                <AutoPay
+                  weekCount={selected.length}
+                  order={order}
+                  onOrder={setOrder}
+                  onPaid={onPaid}
+                />
+              )}
               {done ? null : (
                 <button
                   type="button"
