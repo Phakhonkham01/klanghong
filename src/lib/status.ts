@@ -18,7 +18,7 @@ export interface PaymentLike {
   created_at: string;
   reject_reason?: string | null;
   /** How it was paid (transfer slip or cash to the committee), when known. */
-  source?: "transfer" | "cash";
+  source?: "transfer" | "cash" | "auto";
 }
 
 export interface WeekEntry<P extends PaymentLike = PaymentLike> {

@@ -4,7 +4,8 @@
  */
 export type Role = "student" | "committee";
 export type PaymentStatus = "pending" | "approved" | "rejected";
-export type PaymentSource = "transfer" | "cash";
+export type PaymentSource = "transfer" | "cash" | "auto";
+export type PayOrderStatus = "creating" | "pending" | "success" | "expired" | "cancelled" | "failed";
 
 type Table<Row, Insert, Update> = {
   Row: Row;
@@ -92,6 +93,20 @@ export type PaymentRow = {
   created_at: string;
 };
 
+export type PayOrderRow = {
+  id: string;
+  student_id: string;
+  week_count: number;
+  weekly_amount: number;
+  amount: number;
+  gateway_id: string | null;
+  qr_image: string | null;
+  status: PayOrderStatus;
+  expires_at: string | null;
+  settled_at: string | null;
+  created_at: string;
+};
+
 export type ExpenseRow = {
   id: string;
   title: string;
@@ -133,6 +148,12 @@ export type Database = {
         Partial<ExpenseRow>
       >;
       audit_log: Table<AuditRow, Partial<AuditRow>, Partial<AuditRow>>;
+      pay_orders: Table<
+        PayOrderRow,
+        Pick<PayOrderRow, "student_id" | "week_count" | "weekly_amount" | "amount"> &
+          Partial<PayOrderRow>,
+        Partial<PayOrderRow>
+      >;
       otp_requests: Table<
         OtpRequestRow,
         Pick<OtpRequestRow, "phone" | "code_hash" | "expires_at"> & Partial<OtpRequestRow>,
@@ -158,6 +179,7 @@ export type Database = {
         }[];
       };
       is_committee: { Args: Record<string, never>; Returns: boolean };
+      settle_pay_order: { Args: { p_order: string }; Returns: string };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

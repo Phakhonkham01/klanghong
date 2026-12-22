@@ -12,7 +12,7 @@ export interface MemberRow {
   overdueCount: number;
   currentStatus: WeekStatus | null;
   /** How this week was paid, when it is paid. */
-  currentSource: "transfer" | "cash" | null;
+  currentSource: "transfer" | "cash" | "auto" | null;
 }
 
 /** Build the committee payment matrix: one row per active student, one column per week. */

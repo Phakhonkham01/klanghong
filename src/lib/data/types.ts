@@ -5,7 +5,7 @@ import type { IsoDate } from "@/lib/week";
 export interface PaymentView extends PaymentLike {
   id: string;
   student_id: string;
-  source: "transfer" | "cash";
+  source: "transfer" | "cash" | "auto";
   hasSlip: boolean;
   reviewed_at: string | null;
   /** Reviewer's name; null for students (they cannot read other profiles). */
@@ -62,7 +62,8 @@ export type AuditAction =
   | "expense_delete"
   | "settings_update"
   | "cash_payment"
-  | "cash_cancel";
+  | "cash_cancel"
+  | "auto_payment";
 
 export interface AuditView {
   id: number;

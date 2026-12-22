@@ -65,7 +65,9 @@ export default async function Page() {
   const approved = payments.filter((p) => p.status === "approved");
   const approvedNow = thisWeek.filter((p) => p.status === "approved");
   const sumBy = (rows: typeof payments, source: "transfer" | "cash") =>
-    rows.filter((p) => p.source === source).reduce((s, p) => s + p.amount, 0);
+    rows
+      .filter((p) => (p.source === "cash" ? "cash" : "transfer") === source)
+      .reduce((s, p) => s + p.amount, 0);
   const pendingNow = thisWeek.filter((p) => p.status === "pending").length;
 
   // Per member: past weeks still owed, and whether this week is still open.
@@ -124,7 +126,7 @@ export default async function Page() {
             transfer: sumBy(approvedNow, "transfer"),
             cash: sumBy(approvedNow, "cash"),
             transferPeople: new Set(
-              approvedNow.filter((p) => p.source === "transfer").map((p) => p.student_id),
+              approvedNow.filter((p) => p.source !== "cash").map((p) => p.student_id),
             ).size,
             cashPeople: new Set(
               approvedNow.filter((p) => p.source === "cash").map((p) => p.student_id),

@@ -21,5 +21,6 @@ export const auditIcon: Record<AuditAction, { icon: LucideIcon; tone: string }> 
   expense_delete: { icon: Trash2, tone: "bg-muted-foreground text-white" },
   settings_update: { icon: Settings, tone: "bg-muted-foreground text-white" },
   cash_payment: { icon: Coins, tone: "bg-status-paid text-white" },
+  auto_payment: { icon: Coins, tone: "bg-sky text-white" },
   cash_cancel: { icon: Undo2, tone: "bg-status-rejected text-white" },
 };

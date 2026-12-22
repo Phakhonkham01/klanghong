@@ -65,7 +65,7 @@ export function MembersMatrix({
     return rows.filter((r) => {
       if (q && !r.name.toLowerCase().includes(q) && !r.code.toLowerCase().includes(q)) return false;
       if (filter === "paid") return r.currentStatus === "paid";
-      if (filter === "transfer") return r.currentSource === "transfer";
+      if (filter === "transfer") return !!r.currentSource && r.currentSource !== "cash";
       if (filter === "cash") return r.currentSource === "cash";
       if (filter === "overdue") return r.overdueCount > 0;
       if (filter === "unpaid")
@@ -77,7 +77,7 @@ export function MembersMatrix({
   const counts = {
     all: rows.length,
     paid: rows.filter((r) => r.currentStatus === "paid").length,
-    transfer: rows.filter((r) => r.currentSource === "transfer").length,
+    transfer: rows.filter((r) => r.currentSource && r.currentSource !== "cash").length,
     cash: rows.filter((r) => r.currentSource === "cash").length,
     overdue: rows.filter((r) => r.overdueCount > 0).length,
     unpaid: rows.filter((r) => r.currentStatus === "unpaid" || r.currentStatus === "rejected")

@@ -16,6 +16,7 @@ import {
 } from "@/lib/data/queries";
 import { formatDateLo } from "@/lib/format";
 import { lo } from "@/lib/i18n/lo";
+import { reconcileStudent } from "@/lib/pay-orders";
 import { formatKip } from "@/lib/money";
 import { buildStudentWeeks, computeStreak, openWeeks, summarizeOutstanding } from "@/lib/status";
 import { cn } from "@/lib/utils";
@@ -23,6 +24,7 @@ import { currentWeekStart, daysUntilDeadline, todayInTz } from "@/lib/week";
 
 export default async function Page() {
   const { userId } = await requireSession();
+  await reconcileStudent(userId);
   const now = new Date();
   const [settings, payments, fund, classStats, theme] = await Promise.all([
     getSettings(),

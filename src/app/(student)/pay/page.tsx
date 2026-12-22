@@ -2,6 +2,8 @@ import { PayFlow, type PayWeekOption } from "@/components/student/pay-flow";
 import { requireSession } from "@/lib/auth";
 import { getPayments, getSettings } from "@/lib/data/queries";
 import { lo } from "@/lib/i18n/lo";
+import { autoPayEnabled } from "@/lib/merchant-pay";
+import { reconcileStudent } from "@/lib/pay-orders";
 import { openWeeks } from "@/lib/status";
 import { MAX_WEEKS_PER_SLIP } from "@/lib/week";
 
@@ -14,6 +16,7 @@ export default async function Page({
 }) {
   const { week } = await searchParams;
   const { userId } = await requireSession();
+  await reconcileStudent(userId);
   const now = new Date();
   const [settings, payments] = await Promise.all([
     getSettings({ withQr: true }),
@@ -36,6 +39,7 @@ export default async function Page({
         .slice(0, Math.min(upTo + 1, MAX_WEEKS_PER_SLIP))
         .map((o) => o.weekStart)}
       weeklyAmount={settings.weeklyAmount}
+      autoPay={autoPayEnabled()}
       bank={{
         name: settings.bankName,
         accountName: settings.accountName,

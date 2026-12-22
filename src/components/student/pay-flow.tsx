@@ -27,6 +27,7 @@ import { formatKip } from "@/lib/money";
 import type { WeekStatus } from "@/lib/status";
 import { MAX_WEEKS_PER_SLIP, type IsoDate } from "@/lib/week";
 import { cn } from "@/lib/utils";
+import { AutoPay } from "./auto-pay";
 import { PiggyTip } from "./piggy-mascot";
 import { dotClass } from "./status-style";
 
@@ -191,11 +192,14 @@ export function PayFlow({
   initialWeeks,
   weeklyAmount,
   bank,
+  autoPay = false,
 }: {
   options: PayWeekOption[];
   initialWeeks: IsoDate[];
   weeklyAmount: number;
   bank: Bank;
+  /** Offer the one-time QR that confirms itself; the slip upload stays as the fallback. */
+  autoPay?: boolean;
 }) {
   const router = useRouter();
   const [step, setStep] = useState(0);
@@ -206,6 +210,9 @@ export function PayFlow({
   const [burst, setBurst] = useState(false);
   const [reference, setReference] = useState("");
   const [note, setNote] = useState("");
+  const [manual, setManual] = useState(false);
+  // Set once the bank confirmed an automatic payment.
+  const [autoPaid, setAutoPaid] = useState<number | null>(null);
 
   const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
   useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview]);
@@ -231,6 +238,17 @@ export function PayFlow({
     options.findIndex((o) => o.weekStart === week) >= MAX_WEEKS_PER_SLIP;
   // The QR made for exactly this amount, else the general one.
   const amountQr = bank.qrByWeeks?.[selected.length] ?? null;
+
+  const auto = autoPay && !manual && step === 1;
+
+  function onPaid(amount: number) {
+    setAutoPaid(amount);
+    setDone(true);
+    setBurst(true);
+    setTimeout(() => setBurst(false), 1400);
+    // Weeks are already recorded; only the screen needs to catch up.
+    router.refresh();
+  }
 
   const canContinue = step === 0 ? selected.length > 0 : step === 1 ? true : file !== null;
 
@@ -306,7 +324,7 @@ export function PayFlow({
         <span className="money text-sm font-bold text-primary">{formatKip(total)}</span>
       </div>
 
-      {options.length === 0 ? (
+      {options.length === 0 && !done ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
           <CircleCheck className="size-16 text-status-paid" strokeWidth={2.2} />
           <p className="text-lg font-bold">{lo.pay.nothingToPay}</p>
@@ -399,7 +417,23 @@ export function PayFlow({
             </section>
           ) : null}
 
-          {step === 1 ? (
+          {auto ? (
+            <section>
+              <h1 className="mt-2 mb-4 text-2xl font-bold">{lo.autoPay.title}</h1>
+              {done ? null : <AutoPay weekCount={selected.length} onPaid={onPaid} />}
+              {done ? null : (
+                <button
+                  type="button"
+                  onClick={() => setManual(true)}
+                  className="mt-4 w-full text-sm font-bold text-sky"
+                >
+                  {lo.autoPay.useSlip}
+                </button>
+              )}
+            </section>
+          ) : null}
+
+          {step === 1 && !auto ? (
             <section>
               <h1 className="mt-2 text-2xl font-bold">{lo.pay.transferTitle}</h1>
               <p className="mt-1 money text-3xl font-bold text-primary">{formatKip(total)}</p>
@@ -431,6 +465,15 @@ export function PayFlow({
               <div className="mt-4">
                 <PiggyTip title={lo.pay.tipTitle} text={lo.pay.tipText} />
               </div>
+              {autoPay ? (
+                <button
+                  type="button"
+                  onClick={() => setManual(false)}
+                  className="mt-4 w-full text-sm font-bold text-sky"
+                >
+                  {lo.autoPay.useAuto}
+                </button>
+              ) : null}
             </section>
           ) : null}
 
@@ -489,7 +532,7 @@ export function PayFlow({
       )}
 
       {/* Bottom action bar / success sheet */}
-      {options.length > 0 ? (
+      {done || (options.length > 0 && !auto) ? (
         <div
           className={cn(
             "fixed inset-x-0 bottom-0 z-20 border-t-2 bg-background pb-[env(safe-area-inset-bottom)]",
@@ -503,9 +546,12 @@ export function PayFlow({
                   <CircleCheck className="size-7" strokeWidth={2.6} aria-hidden />
                 </span>
                 <div>
-                  <p className="text-xl font-bold text-status-paid">{lo.pay.successTitle}</p>
+                  <p className="text-xl font-bold text-status-paid">
+                    {autoPaid ? lo.autoPay.successTitle : lo.pay.successTitle}
+                  </p>
                   <p className="text-sm font-semibold text-status-paid/90">
-                    {lo.pay.successBody} · <span className="money">{formatKip(total)}</span>
+                    {autoPaid ? lo.autoPay.successBody : lo.pay.successBody} ·{" "}
+                    <span className="money">{formatKip(autoPaid ?? total)}</span>
                   </p>
                 </div>
               </div>

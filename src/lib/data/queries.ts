@@ -229,6 +229,10 @@ function describeAudit(row: AuditRow, names: Map<string, string>): string {
     const reason = typeof m.reason === "string" && m.reason ? ` · ${m.reason}` : "";
     return `${who} · ${week}${reason}`;
   }
+  if (row.entity === "pay_order") {
+    const extra = Number(m.unallocated) > 0 ? ` · ເກີນ ${m.unallocated} ₭` : "";
+    return `${names.get(String(m.student_id)) ?? ""} · ${m.amount} ₭ · ${m.weeks} ອາທິດ${extra}`;
+  }
   if (row.entity === "expense") return `${m.title ?? ""}`;
   if (row.entity === "settings") {
     const amount = m.weekly_amount as [number, number] | undefined;
