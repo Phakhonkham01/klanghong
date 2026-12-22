@@ -16,6 +16,9 @@
 		reverse_proxy 127.0.0.1:5000
 	}
 	handle {
-		reverse_proxy 127.0.0.1:3000
+		reverse_proxy 127.0.0.1:3000 {
+			# Next builds redirect URLs from the address it listens on; send a relative one.
+			header_down Location ^https?://localhost:3000/ /
+		}
 	}
 }
