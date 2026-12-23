@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Banknote, ChevronRight, Inbox } from "lucide-react";
+import { Banknote, ChevronRight, Inbox, QrCode } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Drawer,
@@ -82,6 +82,11 @@ function Detail({ payment }: { payment: PaymentView }) {
             <span className="flex flex-col items-center gap-2 font-bold text-status-paid">
               <Banknote className="size-10" strokeWidth={2} aria-hidden />
               {lo.history.cash}
+            </span>
+          ) : payment.source === "auto" ? (
+            <span className="flex flex-col items-center gap-2 font-bold text-status-paid">
+              <QrCode className="size-10" strokeWidth={2} aria-hidden />
+              {lo.history.qr}
             </span>
           ) : (
             <SlipImage
@@ -207,7 +212,7 @@ export function HistoryList({ payments }: { payments: PaymentView[] }) {
             <ol className="space-y-3">
               {items.map((p) => {
                 const style = paymentStyle[p.status];
-                const Icon = style.icon;
+                const Icon = p.source === "auto" ? QrCode : style.icon;
                 return (
                   <li key={p.id}>
                     <button
@@ -229,6 +234,7 @@ export function HistoryList({ payments }: { payments: PaymentView[] }) {
                         </span>
                         <span className="block truncate text-xs text-muted-foreground">
                           {p.source === "cash" ? `${lo.history.cash} · ` : ""}
+                          {p.source === "auto" ? `${lo.history.qr} · ` : ""}
                           {formatDateTimeLo(p.created_at)}
                         </span>
                         {p.status === "rejected" && p.reject_reason ? (

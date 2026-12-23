@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Download, Search, Users } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, QrCode, Search, Users } from "lucide-react";
 import { nodeStyle } from "@/components/student/status-style";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,12 +15,13 @@ import type { WeekStatus } from "@/lib/status";
 import type { IsoDate } from "@/lib/week";
 import { cn } from "@/lib/utils";
 
-type Filter = "all" | "paid" | "transfer" | "cash" | "overdue" | "unpaid";
+type Filter = "all" | "paid" | "transfer" | "qr" | "cash" | "overdue" | "unpaid";
 const t = lo.committee.members;
 const filterLabel: Record<Filter, string> = {
   all: t.all,
   paid: t.paidThisWeek,
   transfer: t.paidTransfer,
+  qr: t.paidQr,
   cash: t.paidCash,
   overdue: t.overdue,
   unpaid: t.unpaidThisWeek,
@@ -34,8 +35,9 @@ function cellStyle(status: WeekStatus) {
   return status === "unpaid" ? { ...base, className: "bg-status-unpaid text-white" } : base;
 }
 
-function Cell({ status, label }: { status: WeekStatus; label: string }) {
-  const { className, icon: Icon } = cellStyle(status);
+function Cell({ status, label, qr }: { status: WeekStatus; label: string; qr?: boolean }) {
+  const { className, icon: StatusIcon } = cellStyle(status);
+  const Icon = qr ? QrCode : StatusIcon;
   return (
     <span title={label} className={cn("grid size-7 place-items-center rounded-lg", className)}>
       <Icon className="size-3.5" strokeWidth={3} aria-hidden />
@@ -65,7 +67,8 @@ export function MembersMatrix({
     return rows.filter((r) => {
       if (q && !r.name.toLowerCase().includes(q) && !r.code.toLowerCase().includes(q)) return false;
       if (filter === "paid") return r.currentStatus === "paid";
-      if (filter === "transfer") return !!r.currentSource && r.currentSource !== "cash";
+      if (filter === "transfer") return r.currentSource === "transfer";
+      if (filter === "qr") return r.currentSource === "auto";
       if (filter === "cash") return r.currentSource === "cash";
       if (filter === "overdue") return r.overdueCount > 0;
       if (filter === "unpaid")
@@ -77,7 +80,8 @@ export function MembersMatrix({
   const counts = {
     all: rows.length,
     paid: rows.filter((r) => r.currentStatus === "paid").length,
-    transfer: rows.filter((r) => r.currentSource && r.currentSource !== "cash").length,
+    transfer: rows.filter((r) => r.currentSource === "transfer").length,
+    qr: rows.filter((r) => r.currentSource === "auto").length,
     cash: rows.filter((r) => r.currentSource === "cash").length,
     overdue: rows.filter((r) => r.overdueCount > 0).length,
     unpaid: rows.filter((r) => r.currentStatus === "unpaid" || r.currentStatus === "rejected")
@@ -124,7 +128,7 @@ export function MembersMatrix({
           />
         </div>
         <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1" role="group">
-          {(["all", "paid", "transfer", "cash", "overdue", "unpaid"] as const).map((f) => (
+          {(["all", "paid", "transfer", "qr", "cash", "overdue", "unpaid"] as const).map((f) => (
             <Button
               key={f}
               variant="tile"
@@ -151,6 +155,10 @@ export function MembersMatrix({
               {lo.status[s]}
             </li>
           ))}
+          <li className="flex items-center gap-1.5">
+            <QrCode className="size-3.5" aria-hidden />
+            {lo.committee.members.qrLabel}
+          </li>
         </ul>
         <div className="flex items-center gap-1">
           <Button
@@ -209,7 +217,8 @@ export function MembersMatrix({
                     <Cell
                       key={visible[i]}
                       status={st}
-                      label={`${formatDateLo(visible[i]!, false)} · ${lo.status[st]}`}
+                      qr={r.byQr[start + i]}
+                      label={`${formatDateLo(visible[i]!, false)} · ${r.byQr[start + i] ? t.qrLabel : lo.status[st]}`}
                     />
                   ))}
                 </div>

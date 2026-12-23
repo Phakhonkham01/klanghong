@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, CircleCheck, Coins, TriangleAlert } from "lucide-react";
+import { ArrowLeft, CircleCheck, Coins, QrCode, TriangleAlert } from "lucide-react";
 import { CancelCashButton, CashPaymentButton } from "@/components/committee/cash-payment";
 import { nodeStyle, paymentStyle } from "@/components/student/status-style";
 import { requireSession } from "@/lib/auth";
@@ -180,7 +180,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         <ol className="space-y-2">
           {payments.map((p) => {
             const style = paymentStyle[p.status];
-            const Icon = style.icon;
+            const Icon = p.source === "auto" ? QrCode : style.icon;
             return (
               <li key={p.id} className="flex items-center gap-3 rounded-2xl border-2 p-3">
                 <span
@@ -206,7 +206,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                 <div className="flex flex-col items-end">
                   <p className="money font-bold">{formatKip(p.amount)}</p>
                   <p className={cn("text-xs font-bold", style.text)}>
-                    {p.source === "cash" ? lo.committee.members.cashLabel : lo.status[p.status]}
+                    {p.source === "cash"
+                      ? t.cashLabel
+                      : p.source === "auto"
+                        ? t.qrLabel
+                        : lo.status[p.status]}
                   </p>
                   {p.source === "cash" ? (
                     <CancelCashButton paymentId={p.id} label={formatWeekRange(p.week_start)} />

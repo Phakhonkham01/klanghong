@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Banknote, ChevronRight, Landmark } from "lucide-react";
+import { Banknote, ChevronRight, Landmark, QrCode } from "lucide-react";
 import { formatWeekRange } from "@/lib/format";
 import { lo } from "@/lib/i18n/lo";
 import { formatKip } from "@/lib/money";
@@ -25,7 +25,14 @@ export function WeekCollectCard({
   /** Approved money for this week. */
   collected: number;
   /** This week's approved money and people, by how they paid. */
-  split?: { transfer: number; cash: number; transferPeople: number; cashPeople: number };
+  split?: {
+    transfer: number;
+    qr: number;
+    cash: number;
+    transferPeople: number;
+    qrPeople: number;
+    cashPeople: number;
+  };
   expected: number;
 }) {
   const unpaid = Math.max(0, members - paid - pending);
@@ -86,7 +93,7 @@ export function WeekCollectCard({
 
       {split ? (
         // How this week's money came in: big, easy to read at a glance.
-        <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className="mt-3 grid grid-cols-3 gap-1.5">
           {[
             {
               icon: Landmark,
@@ -94,6 +101,13 @@ export function WeekCollectCard({
               amount: split.transfer,
               people: split.transferPeople,
               tone: "bg-sky/10 text-sky",
+            },
+            {
+              icon: QrCode,
+              label: "QR",
+              amount: split.qr,
+              people: split.qrPeople,
+              tone: "bg-gold/20 text-foreground",
             },
             {
               icon: Banknote,
@@ -104,7 +118,7 @@ export function WeekCollectCard({
             },
           ].map((x) => (
             <div key={x.label} className="min-w-0 rounded-xl border-2 p-2.5">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-col items-start gap-1">
                 <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg", x.tone)}>
                   <x.icon className="size-[18px]" strokeWidth={2.4} aria-hidden />
                 </span>
@@ -115,7 +129,7 @@ export function WeekCollectCard({
                   </span>
                 </span>
               </div>
-              <p className="mt-1.5 money text-xl leading-tight font-black whitespace-nowrap">
+              <p className="mt-1.5 money text-sm leading-tight font-black whitespace-nowrap sm:text-xl">
                 {formatKip(x.amount)}
               </p>
             </div>

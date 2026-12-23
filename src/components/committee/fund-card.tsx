@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Banknote, Coins, Hourglass, Landmark, Receipt } from "lucide-react";
+import { Banknote, ChevronRight, Coins, Hourglass, Landmark, QrCode, Receipt } from "lucide-react";
 import { lo } from "@/lib/i18n/lo";
 import { formatKip } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -15,7 +15,7 @@ export function FundCard({
   balance: number;
   collected: number;
   /** Collected money by how it came in. */
-  split?: { transfer: number; cash: number };
+  split?: { transfer: number; qr: number; cash: number };
   spent: number;
   pending: number;
 }) {
@@ -42,6 +42,12 @@ export function FundCard({
                     icon: Landmark,
                     label: lo.committee.overview.byTransfer,
                     value: split.transfer,
+                  },
+                  {
+                    icon: QrCode,
+                    label: lo.committee.overview.byQr,
+                    value: split.qr,
+                    href: "/committee/qr",
                   },
                   { icon: Banknote, label: lo.committee.overview.byCash, value: split.cash },
                 ]
@@ -74,24 +80,33 @@ export function FundCard({
                 </span>
               </span>
               {"split" in s && s.split ? (
-                // Transfer / cash: two clear sub-tiles under the total.
-                <span className="grid basis-full grid-cols-2 gap-1.5 sm:w-full">
-                  {s.split.map((x) => (
-                    <span
-                      key={x.label}
-                      className="flex min-w-0 items-center gap-2 rounded-md bg-white/15 px-2 py-1.5"
-                    >
-                      <x.icon className="size-5 shrink-0" strokeWidth={2.4} aria-hidden />
-                      <span className="min-w-0 leading-tight">
-                        <span className="block text-[11px] font-semibold text-white/80">
+                // Slip transfer / QR / cash: one sub-row each under the total.
+                <span className="grid basis-full gap-1.5 sm:w-full">
+                  {s.split.map((x) => {
+                    const row = (
+                      <>
+                        <x.icon className="size-5 shrink-0" strokeWidth={2.4} aria-hidden />
+                        <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-white/80">
                           {x.label}
                         </span>
-                        <span className="block truncate money text-sm font-black">
+                        <span className="money text-sm font-black whitespace-nowrap">
                           {formatKip(x.value)}
                         </span>
+                      </>
+                    );
+                    const cls =
+                      "flex min-w-0 items-center gap-2 rounded-md bg-white/15 px-2 py-1.5";
+                    return "href" in x && x.href ? (
+                      <Link key={x.label} href={x.href} className={cn(cls, "hover:bg-white/30")}>
+                        {row}
+                        <ChevronRight className="size-4 shrink-0" aria-hidden />
+                      </Link>
+                    ) : (
+                      <span key={x.label} className={cls}>
+                        {row}
                       </span>
-                    </span>
-                  ))}
+                    );
+                  })}
                 </span>
               ) : null}
             </>

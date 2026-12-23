@@ -13,6 +13,8 @@ export interface MemberRow {
   currentStatus: WeekStatus | null;
   /** How this week was paid, when it is paid. */
   currentSource: "transfer" | "cash" | "auto" | null;
+  /** Weeks paid by automatic QR, aligned with `weeks`. */
+  byQr: boolean[];
 }
 
 /** Build the committee payment matrix: one row per active student, one column per week. */
@@ -36,6 +38,7 @@ export function buildMemberRows(
       code: studentLabel(s),
       name: s.name,
       statuses: entries.map((e) => e.status),
+      byQr: entries.map((e) => e.status === "paid" && e.payment?.source === "auto"),
       totalPaid: own.filter((p) => p.status === "approved").reduce((sum, p) => sum + p.amount, 0),
       overdueCount: summarizeOutstanding(entries, weeklyAmount).count,
       currentStatus: entries.at(-1)?.status ?? null,

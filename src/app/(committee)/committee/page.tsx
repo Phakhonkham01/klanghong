@@ -61,13 +61,13 @@ export default async function Page() {
 
   const thisWeek = payments.filter((p) => p.week_start === week);
   const paidNow = thisWeek.filter((p) => p.status === "approved").length;
-  // Money in, split by transfer / cash (all time, and this week).
+  // Money in, split by slip transfer / automatic QR / cash (all time, and this week).
   const approved = payments.filter((p) => p.status === "approved");
   const approvedNow = thisWeek.filter((p) => p.status === "approved");
-  const sumBy = (rows: typeof payments, source: "transfer" | "cash") =>
-    rows
-      .filter((p) => (p.source === "cash" ? "cash" : "transfer") === source)
-      .reduce((s, p) => s + p.amount, 0);
+  const sumBy = (rows: typeof payments, source: "transfer" | "cash" | "auto") =>
+    rows.filter((p) => p.source === source).reduce((s, p) => s + p.amount, 0);
+  const peopleBy = (source: "transfer" | "cash" | "auto") =>
+    new Set(approvedNow.filter((p) => p.source === source).map((p) => p.student_id)).size;
   const pendingNow = thisWeek.filter((p) => p.status === "pending").length;
 
   // Per member: past weeks still owed, and whether this week is still open.
@@ -107,6 +107,7 @@ export default async function Page() {
         collected={collected}
         split={{
           transfer: sumBy(approved, "transfer"),
+          qr: sumBy(approved, "auto"),
           cash: sumBy(approved, "cash"),
         }}
         spent={spent}
@@ -124,13 +125,11 @@ export default async function Page() {
             .reduce((sum, p) => sum + p.amount, 0)}
           split={{
             transfer: sumBy(approvedNow, "transfer"),
+            qr: sumBy(approvedNow, "auto"),
             cash: sumBy(approvedNow, "cash"),
-            transferPeople: new Set(
-              approvedNow.filter((p) => p.source !== "cash").map((p) => p.student_id),
-            ).size,
-            cashPeople: new Set(
-              approvedNow.filter((p) => p.source === "cash").map((p) => p.student_id),
-            ).size,
+            transferPeople: peopleBy("transfer"),
+            qrPeople: peopleBy("auto"),
+            cashPeople: peopleBy("cash"),
           }}
           expected={active.length * settings.weeklyAmount}
         />

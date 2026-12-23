@@ -9,6 +9,7 @@ export const lo = {
     tagline: "ລະບົບຕິດຕາມເງິນຄັງຫ້ອງ ພາກວິຊາ IT",
   },
   nav: {
+    qr: "ເງິນ QR",
     dashboard: "ໜ້າຫຼັກ",
     pay: "ຈ່າຍເງິນ",
     classExpenses: "ລາຍຈ່າຍຫ້ອງ",
@@ -175,6 +176,7 @@ export const lo = {
     getStarted: "ເລີ່ມຕົ້ນ",
   },
   history: {
+    qr: "ຈ່າຍຜ່ານ QR",
     title: "ປະຫວັດການຈ່າຍ",
     all: "ທັງໝົດ",
     empty: "ບໍ່ມີລາຍການ",
@@ -320,6 +322,14 @@ export const lo = {
     version: "ເວີຊັນ",
   },
   committee: {
+    qr: {
+      title: "ເງິນຈາກ QR",
+      hint: "ເງິນເຂົ້າອັດຕະໂນມັດ ບໍ່ມີສະລິບໃຫ້ກວດ",
+      total: "ລວມທັງໝົດ",
+      thisWeek: "ຄ່າຫ້ອງອາທິດນີ້",
+      count: "ຈຳນວນລາຍການ",
+      empty: "ຍັງບໍ່ມີເງິນເຂົ້າຜ່ານ QR",
+    },
     overview: {
       title: "ພາບລວມຄັງຫ້ອງ",
       balance: "ເງິນຄົງເຫຼືອໃນຄັງ",
@@ -333,6 +343,7 @@ export const lo = {
       collectedWeek: "ເກັບໄດ້",
       byTransfer: "ເງິນໂອນ",
       byCash: "ເງິນສົດ",
+      byQr: "QR ອັດຕະໂນມັດ",
       unpaidLeft: "ຍັງບໍ່ຈ່າຍ",
       people: "ຄົນ",
       recent: "ການເຄື່ອນໄຫວລ່າສຸດ",
@@ -376,6 +387,8 @@ export const lo = {
       overdue: "ຄ້າງຊຳລະ",
       paidThisWeek: "ຈ່າຍແລ້ວອາທິດນີ້",
       paidTransfer: "ເງິນໂອນ",
+      paidQr: "QR",
+      qrLabel: "ຈ່າຍຜ່ານ QR",
       paidCash: "ເງິນສົດ",
       unpaidThisWeek: "ຍັງບໍ່ຈ່າຍອາທິດນີ້",
       student: "ນັກສຶກສາ",
