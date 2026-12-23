@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { QrCode, Smartphone } from "lucide-react";
+import { Download, QrCode } from "lucide-react";
 import {
   cancelAutoPayAction,
   checkAutoPayAction,
@@ -49,7 +49,7 @@ export function AutoPay({
   const [creating, setCreating] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [png, setPng] = useState<string | null>(null);
+  const [png, setPng] = useState<File | null>(null);
   const callbacks = useRef({ onOrder, onPaid });
   callbacks.current = { onOrder, onPaid };
 
@@ -94,18 +94,14 @@ export function AutoPay({
   useEffect(() => {
     setPng(null);
     if (!qr) return;
-    let url: string | null = null;
     let gone = false;
     toPng(qr)
       .then((blob) => {
-        if (!blob || gone) return;
-        url = URL.createObjectURL(blob);
-        setPng(url);
+        if (blob && !gone) setPng(new File([blob], "qr-payment.png", { type: "image/png" }));
       })
       .catch(() => {});
     return () => {
       gone = true;
-      if (url) URL.revokeObjectURL(url);
     };
   }, [qr]);
 
@@ -129,17 +125,22 @@ export function AutoPay({
     onOrder(r.data.status === "success" ? r.data : null);
   }
 
-  function saveAndOpenBank() {
-    if (png) {
-      const a = document.createElement("a");
-      a.href = png;
-      a.download = "qr-payment.png";
-      a.click();
+  async function saveImage() {
+    if (!png) return;
+    // Phones: the share sheet can put it straight into Photos.
+    if (navigator.canShare?.({ files: [png] })) {
+      const shared = await navigator.share({ files: [png] }).then(
+        () => true,
+        (e: unknown) => e instanceof DOMException && e.name === "AbortError",
+      );
+      if (shared) return;
     }
-    const payload = current?.payload;
-    // Give the download a moment before leaving for the banking app.
-    if (payload)
-      setTimeout(() => (window.location.href = `onepay://qr/${encodeURI(payload)}`), 900);
+    const url = URL.createObjectURL(png);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = png.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   if (current?.status === "pending" && qr) {
@@ -170,12 +171,12 @@ export function AutoPay({
               size="xl"
               className="mt-2 w-full gap-2"
               disabled={!png}
-              onClick={saveAndOpenBank}
+              onClick={saveImage}
             >
-              <Smartphone className="size-5" aria-hidden />
-              {t.openBank}
+              <Download className="size-5" aria-hidden />
+              {t.saveQr}
             </Button>
-            <p className="text-xs text-muted-foreground">{t.openBankHint}</p>
+            <p className="text-xs text-muted-foreground">{t.saveQrHint}</p>
             <Button
               type="button"
               variant="tile"
