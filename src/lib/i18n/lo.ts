@@ -433,6 +433,7 @@ export const lo = {
       active: "ໃຊ້ງານ",
       inactive: "ປິດໃຊ້ງານ",
       resetPassword: "ຣີເຊັດລະຫັດຜ່ານ",
+      resetConfirm: (who: string) => `ຣີເຊັດລະຫັດຜ່ານຂອງ ${who}? ລະຫັດເກົ່າຈະໃຊ້ບໍ່ໄດ້ອີກ`,
       resetDone: (code: string) => `ຣີເຊັດລະຫັດຜ່ານຂອງ ${code} ແລ້ວ`,
       deactivate: "ປິດການໃຊ້ງານ",
       activate: "ເປີດການໃຊ້ງານ",

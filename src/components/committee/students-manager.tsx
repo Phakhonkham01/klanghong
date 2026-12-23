@@ -257,20 +257,17 @@ export function StudentsManager({ initial }: { initial: StudentView[] }) {
                           <RotateCcw /> {t.resetOtp}
                         </DropdownMenuItem>
                       ) : null}
-                      {s.code ? (
-                        <DropdownMenuItem
-                          disabled={busy}
-                          onClick={async () => {
-                            const r = await run(
-                              () => resetPasswordAction(s.id),
-                              t.resetDone(s.code ?? ""),
-                            );
-                            if (r?.ok) setCredentials(r.data);
-                          }}
-                        >
-                          <KeyRound /> {t.resetPassword}
-                        </DropdownMenuItem>
-                      ) : null}
+                      <DropdownMenuItem
+                        disabled={busy}
+                        onClick={async () => {
+                          const who = s.name || (s.phone ? formatPhone(s.phone) : (s.code ?? ""));
+                          if (!window.confirm(t.resetConfirm(who))) return;
+                          const r = await run(() => resetPasswordAction(s.id), t.resetDone(who));
+                          if (r?.ok) setCredentials(r.data);
+                        }}
+                      >
+                        <KeyRound /> {t.resetPassword}
+                      </DropdownMenuItem>
                       <DropdownMenuItem
                         disabled={busy}
                         variant={s.isActive ? "destructive" : "default"}

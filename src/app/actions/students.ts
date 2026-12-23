@@ -6,7 +6,7 @@ import { requireSession } from "@/lib/auth";
 import type { ActionResult } from "@/lib/data/types";
 import { lo } from "@/lib/i18n/lo";
 import { clearLogin, loginAccount } from "@/lib/login-guard";
-import { normalizePhone, phoneToEmail } from "@/lib/phone";
+import { formatPhone, normalizePhone, phoneToEmail } from "@/lib/phone";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 const t = lo.committee.students;
@@ -168,26 +168,37 @@ export async function unlockLoginAction(studentId: string): Promise<ActionResult
   return { ok: true };
 }
 
+/** `code` is what the person types to sign in: their phone number or their code. */
 export type CreatedAccount = { code: string; name: string; password: string };
 
-/** Committee accounts (code + password) only: issue a one-time temporary password. */
+/** Committee only: replace a forgotten password with a temporary one, changed at next sign-in. */
 export async function resetPasswordAction(
   studentId: string,
 ): Promise<ActionResult<CreatedAccount>> {
   await requireSession("committee");
   const admin = createSupabaseAdminClient();
-  const { data: profile } = await admin
-    .from("profiles")
-    .select("student_code, full_name")
-    .eq("id", studentId)
-    .single();
-  if (!profile?.student_code) return { ok: false, error: lo.errors.generic };
+  const [{ data: profile }, { data: account }] = await Promise.all([
+    admin.from("profiles").select("student_code, phone, full_name").eq("id", studentId).single(),
+    admin.auth.admin.getUserById(studentId),
+  ]);
+  if (!profile || !account.user) return { ok: false, error: lo.errors.generic };
+  // The sign-in name follows how the account was made, not which fields the profile has.
+  const byPhone = !!profile.phone && account.user.email === phoneToEmail(profile.phone);
+  const login = byPhone ? formatPhone(profile.phone!) : profile.student_code;
+  if (!login) return { ok: false, error: lo.errors.generic };
   const password = tempPassword();
   const { error } = await admin.auth.admin.updateUserById(studentId, { password });
   if (error) return { ok: false, error: lo.errors.generic };
   await admin.from("profiles").update({ must_change_password: true }).eq("id", studentId);
+  // Someone who forgot the password has often locked themself out too.
+  await clearLogin(
+    ...[
+      profile.phone ? loginAccount("phone", profile.phone) : null,
+      profile.student_code ? loginAccount("code", profile.student_code) : null,
+    ].filter((a): a is string => a !== null),
+  );
   revalidatePath("/committee/students");
-  return { ok: true, data: { code: profile.student_code, name: profile.full_name, password } };
+  return { ok: true, data: { code: login, name: profile.full_name, password } };
 }
 
 export async function setActiveAction(studentId: string, active: boolean): Promise<ActionResult> {
