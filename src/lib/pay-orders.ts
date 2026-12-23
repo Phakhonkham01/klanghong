@@ -6,6 +6,7 @@ import {
   qrDataUri,
   autoPayEnabled,
 } from "@/lib/merchant-pay";
+import { toOnePayQr } from "@/lib/onepay-qr";
 import { openWeeks } from "@/lib/status";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { MAX_WEEKS_PER_SLIP } from "@/lib/week";
@@ -21,7 +22,7 @@ export type AutoPayView = {
   status: PayOrderStatus;
   amount: number;
   qr: string | null;
-  /** The QR's text, to hand to the banking app. */
+  /** QR text in the layout BCEL One's link accepts (the shown image stays LaoQR). */
   payload: string | null;
   weekCount: number;
   expiresAt: string | null;
@@ -37,7 +38,7 @@ function view(o: PayOrderRow): AutoPayView {
     status: o.status,
     amount: Number(o.amount),
     qr: o.status === "pending" ? o.qr_image : null,
-    payload: o.status === "pending" ? o.qr_payload : null,
+    payload: o.status === "pending" && o.qr_payload ? toOnePayQr(o.qr_payload) : null,
     weekCount: o.week_count,
     expiresAt: o.expires_at,
     secondsLeft: o.expires_at
