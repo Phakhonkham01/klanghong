@@ -1,16 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Download, QrCode } from "lucide-react";
+import { Download, QrCode, Smartphone } from "lucide-react";
 import {
   cancelAutoPayAction,
   checkAutoPayAction,
   startAutoPayAction,
 } from "@/app/actions/auto-pay";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { lo } from "@/lib/i18n/lo";
 import { formatKip } from "@/lib/money";
 import type { AutoPayView } from "@/lib/pay-orders";
+import { cn } from "@/lib/utils";
 
 const t = lo.autoPay;
 const POLL_MS = 3000;
@@ -176,6 +177,14 @@ export function AutoPay({
               <Download className="size-5" aria-hidden />
               {t.saveQr}
             </Button>
+            {/* BCEL One refuses payment links for this shop, so this only opens the app. */}
+            <a
+              href="onepay://"
+              className={cn(buttonVariants({ variant: "tile", size: "xl" }), "w-full gap-2")}
+            >
+              <Smartphone className="size-5" aria-hidden />
+              {t.openApp}
+            </a>
             <p className="text-xs text-muted-foreground">{t.saveQrHint}</p>
             <Button
               type="button"
