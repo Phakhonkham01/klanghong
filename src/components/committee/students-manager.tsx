@@ -66,6 +66,8 @@ export function StudentsManager({ initial }: { initial: StudentView[] }) {
   const [bulk, setBulk] = useState("");
   const [busy, setBusy] = useState(false);
   const [credentials, setCredentials] = useState<CreatedAccount | null>(null);
+  const [resetting, setResetting] = useState<StudentView | null>(null);
+  const [newPassword, setNewPassword] = useState("");
 
   const counts = useMemo(() => {
     const c = { pending: 0, members: 0, inactive: 0 };
@@ -124,6 +126,21 @@ export function StudentsManager({ initial }: { initial: StudentView[] }) {
       if (r.data.skipped) toast.warning(t.importSkipped(r.data.skipped));
       setBulk("");
       setImporting(false);
+    }
+  }
+
+  const nameOf = (s: StudentView) => s.name || (s.phone ? formatPhone(s.phone) : (s.code ?? ""));
+
+  async function reset() {
+    if (!resetting) return;
+    const who = nameOf(resetting);
+    const r = await run(
+      () => resetPasswordAction(resetting.id, newPassword.trim()),
+      t.resetDone(who),
+    );
+    if (r?.ok) {
+      setResetting(null);
+      setCredentials(r.data);
     }
   }
 
@@ -259,11 +276,9 @@ export function StudentsManager({ initial }: { initial: StudentView[] }) {
                       ) : null}
                       <DropdownMenuItem
                         disabled={busy}
-                        onClick={async () => {
-                          const who = s.name || (s.phone ? formatPhone(s.phone) : (s.code ?? ""));
-                          if (!window.confirm(t.resetConfirm(who))) return;
-                          const r = await run(() => resetPasswordAction(s.id), t.resetDone(who));
-                          if (r?.ok) setCredentials(r.data);
+                        onClick={() => {
+                          setNewPassword("");
+                          setResetting(s);
                         }}
                       >
                         <KeyRound /> {t.resetPassword}
@@ -386,6 +401,30 @@ export function StudentsManager({ initial }: { initial: StudentView[] }) {
           />
           <Button variant="chunky" size="xl" disabled={!bulk.trim() || busy} onClick={importBulk}>
             {t.importCta}
+          </Button>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={resetting !== null} onOpenChange={(o) => !o && setResetting(null)}>
+        <DialogContent className="gap-3 rounded-3xl p-5 sm:max-w-md">
+          <DialogTitle className="text-lg font-bold">{t.resetPassword}</DialogTitle>
+          <DialogDescription>
+            {resetting ? t.resetConfirm(nameOf(resetting)) : null}
+          </DialogDescription>
+          <Input
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            placeholder={t.newPasswordOptional}
+            aria-label={t.newPasswordOptional}
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            maxLength={72}
+            className={field}
+          />
+          <p className="text-xs text-muted-foreground">{lo.changePassword.hint}</p>
+          <Button variant="chunky" size="xl" className="mt-2" disabled={busy} onClick={reset}>
+            {t.resetPassword}
           </Button>
         </DialogContent>
       </Dialog>

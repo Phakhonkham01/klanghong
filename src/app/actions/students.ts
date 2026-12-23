@@ -8,6 +8,7 @@ import { lo } from "@/lib/i18n/lo";
 import { clearLogin, loginAccount } from "@/lib/login-guard";
 import { formatPhone, normalizePhone, phoneToEmail } from "@/lib/phone";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { checkNewPassword } from "@/lib/validators";
 
 const t = lo.committee.students;
 // No look-alike characters (0/O, 1/l/I) so it can be read out or written down.
@@ -171,11 +172,22 @@ export async function unlockLoginAction(studentId: string): Promise<ActionResult
 /** `code` is what the person types to sign in: their phone number or their code. */
 export type CreatedAccount = { code: string; name: string; password: string };
 
-/** Committee only: replace a forgotten password with a temporary one, changed at next sign-in. */
+/**
+ * Committee only: replace a forgotten password, to be changed at next sign-in.
+ * The committee may type the temporary password; left empty, a random one is made.
+ */
 export async function resetPasswordAction(
   studentId: string,
+  chosen = "",
 ): Promise<ActionResult<CreatedAccount>> {
   await requireSession("committee");
+  const typed = String(chosen);
+  if (typed) {
+    const problem = checkNewPassword(typed, typed);
+    if (problem === "too_short") return { ok: false, error: lo.changePassword.tooShort };
+    if (problem === "too_long") return { ok: false, error: lo.changePassword.tooLong };
+    if (problem) return { ok: false, error: lo.changePassword.invalidChars };
+  }
   const admin = createSupabaseAdminClient();
   const [{ data: profile }, { data: account }] = await Promise.all([
     admin.from("profiles").select("student_code, phone, full_name").eq("id", studentId).single(),
@@ -186,9 +198,14 @@ export async function resetPasswordAction(
   const byPhone = !!profile.phone && account.user.email === phoneToEmail(profile.phone);
   const login = byPhone ? formatPhone(profile.phone!) : profile.student_code;
   if (!login) return { ok: false, error: lo.errors.generic };
-  const password = tempPassword();
+  const password = typed || tempPassword();
   const { error } = await admin.auth.admin.updateUserById(studentId, { password });
-  if (error) return { ok: false, error: lo.errors.generic };
+  if (error) {
+    return {
+      ok: false,
+      error: error.code === "weak_password" ? lo.changePassword.weak : lo.errors.generic,
+    };
+  }
   await admin.from("profiles").update({ must_change_password: true }).eq("id", studentId);
   // Someone who forgot the password has often locked themself out too.
   await clearLogin(
